@@ -7,8 +7,7 @@
   'use strict';
 
   const DEFAULT_PIN_HASH = 'e1a9cef2b568b9ac6cb0ce0995ec6891e0894703981158bc8edaece8538aa21f'; // "skf2026"
-  const GITHUB_REPO = 'shabankalim00-tech/Steven-K.-Ferguson';
-  const GITHUB_FILE = 'index.html';
+  const STORAGE_KEY = 'skf_persisted_content_v3';
 
   let undoStack = [];
   let isUnlocked = sessionStorage.getItem('skf_admin_unlocked') === 'true';
@@ -55,7 +54,7 @@
           <span class="skf-drawer-title">Site Editor <small style="font-size:11px;color:#b7d76a;font-weight:600;margin-left:4px;">(v3.0 Offline)</small></span>
         </div>
         <div class="skf-drawer-actions">
-          <button id="skf-btn-settings" class="skf-icon-btn" title="API & GitHub Settings">⚙️</button>
+          <button id="skf-btn-settings" class="skf-icon-btn" title="Settings">⚙️</button>
           <button id="skf-btn-close" class="skf-icon-btn" title="Close">✕</button>
         </div>
       </div>
@@ -64,24 +63,18 @@
         <!-- Settings Pane -->
         <div id="skf-settings-pane" class="skf-settings-pane">
           <div>
+            <label class="skf-field-label">Admin Security PIN</label>
+            <input type="password" id="skf-new-pin" class="skf-input-sm" placeholder="New PIN (default: skf2026)" />
+          </div>
+          <div>
             <label class="skf-field-label">Gemini API Key (Optional)</label>
-            <input type="password" id="skf-gemini-key" class="skf-input-sm" placeholder="AIzaSy... (Optional for deep AI rewrite)" />
+            <input type="password" id="skf-gemini-key" class="skf-input-sm" placeholder="AIzaSy... (Optional)" />
             <small style="font-size:11px;color:#a3baa9;display:block;margin-top:3px;">
               Get free key: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#b7d76a;text-decoration:underline;">aistudio.google.com</a>
             </small>
           </div>
-          <div>
-            <label class="skf-field-label">GitHub Token (Auto-Deploy to Live Domain)</label>
-            <input type="password" id="skf-github-pat" class="skf-input-sm" placeholder="ghp_..." />
-            <small style="font-size:11px;color:#a3baa9;display:block;margin-top:3px;">
-              Requires 'repo' scope from GitHub Settings.
-            </small>
-          </div>
-          <div>
-            <label class="skf-field-label">Change Admin PIN</label>
-            <input type="password" id="skf-new-pin" class="skf-input-sm" placeholder="New PIN..." />
-          </div>
           <button id="skf-save-settings" class="skf-auth-btn" style="padding:8px 14px;font-size:12.5px;margin-top:4px;">Save Settings ✓</button>
+          <button id="skf-reset-content-btn" class="skf-undo-btn" style="width:100%;margin-top:12px;background:rgba(220,53,69,0.18);border-color:#e05260;color:#ffb3b8;padding:7px;display:block;">↺ Reset Site to Original Code</button>
         </div>
 
         <!-- Quick Chips -->
@@ -98,11 +91,12 @@
         <!-- Chat History -->
         <div id="skf-chat-history" class="skf-chat-history">
           <div class="skf-bubble ai">
-            <b>SKF AI Editor Ready! 🌿 (v3.0)</b><br>
-            Aap bina kisi API key ke direct Hindi ya English me batayein kya badalna hai:<br>
+            <b>SKF AI Editor Ready! 🌿 (Standalone Code)</b><br>
+            Aap bina kisi API key ya GitHub ke direct Hindi ya English me website badal sakte hain:<br>
             • <i>"Forward ki jagah Backward likh do"</i><br>
             • <i>"Header button badal kar 'Contact Us' kar do"</i><br>
-            • <i>"Starter price $599 kar do"</i>
+            • <i>"Starter price $599 kar do"</i><br>
+            <small style="color:#c5dbc9;display:block;margin-top:4px;">Badlaav hone ke baad neeche <b>Export Updated Code</b> dabayein aur updated file download kar lein!</small>
           </div>
         </div>
       </div>
@@ -116,13 +110,13 @@
         </div>
       </div>
 
-      <!-- Save & Deploy Strip -->
+      <!-- Save & Export Strip (100% Standalone, Zero GitHub) -->
       <div class="skf-save-strip">
-        <button id="skf-deploy-btn" class="skf-deploy-btn" title="Commit to GitHub and deploy live to Vercel and custom domain">
-          🚀 Save & Push to Live Domain
+        <button id="skf-export-btn" class="skf-deploy-btn" style="background:#195b3d;border-color:#2a7e55;font-weight:600;" title="Download updated index.html with all changes permanently written into code">
+          💾 Export Updated Code
         </button>
-        <button id="skf-download-btn" class="skf-download-btn" title="Download updated index.html backup">
-          ⬇ Export HTML
+        <button id="skf-copy-btn" class="skf-download-btn" title="Copy clean HTML code to clipboard">
+          📋 Copy HTML
         </button>
       </div>
     `;
@@ -176,17 +170,14 @@
       settingsPane.classList.toggle('show');
       if (settingsPane.classList.contains('show')) {
         document.getElementById('skf-gemini-key').value = localStorage.getItem('skf_gemini_api_key') || '';
-        document.getElementById('skf-github-pat').value = localStorage.getItem('skf_github_pat') || '';
       }
     });
 
     document.getElementById('skf-save-settings').addEventListener('click', async () => {
       const geminiKey = document.getElementById('skf-gemini-key').value.trim();
-      const githubPat = document.getElementById('skf-github-pat').value.trim();
       const newPin = document.getElementById('skf-new-pin').value.trim();
 
       if (geminiKey) localStorage.setItem('skf_gemini_api_key', geminiKey);
-      if (githubPat) localStorage.setItem('skf_github_pat', githubPat);
 
       if (newPin) {
         if (newPin.length < 4) {
@@ -201,6 +192,8 @@
       settingsPane.classList.remove('show');
       addBubble('Settings saved securely! ✓', 'ai');
     });
+
+    document.getElementById('skf-reset-content-btn').addEventListener('click', () => resetOriginalContent());
 
     document.querySelectorAll('.skf-chip').forEach(chip => {
       chip.addEventListener('click', () => {
@@ -231,8 +224,8 @@
       addBubble(`Undid change on <b>${last.selector || 'element'}</b>.`, 'ai');
     });
 
-    document.getElementById('skf-deploy-btn').addEventListener('click', () => saveToGitHub());
-    document.getElementById('skf-download-btn').addEventListener('click', () => downloadHTML());
+    document.getElementById('skf-export-btn').addEventListener('click', () => exportUpdatedCode());
+    document.getElementById('skf-copy-btn').addEventListener('click', () => copyCleanHTML());
   }
 
   function addBubble(text, role) {
@@ -306,6 +299,10 @@
         }
       }
     });
+
+    if (replacedCount > 0) {
+      autoPersistChanges();
+    }
 
     return replacedCount;
   }
@@ -559,97 +556,74 @@
         addBubble(`⚠️ Element nahi mila: <code>${op.selector}</code>`, 'ai');
       }
     });
+
+    autoPersistChanges();
   }
 
-  async function saveToGitHub() {
-    const pat = localStorage.getItem('skf_github_pat');
-    if (!pat) {
-      alert('GitHub Personal Access Token required!\nSettings (⚙️) icon par click karke apna GitHub PAT daalein.');
-      document.getElementById('skf-settings-pane').classList.add('show');
-      return;
-    }
-
-    const deployBtn = document.getElementById('skf-deploy-btn');
-    deployBtn.disabled = true;
-    deployBtn.textContent = 'Saving to GitHub...';
-
-    try {
-      const overlay = document.getElementById('skf-admin-overlay');
-      const drawer = document.getElementById('skf-ai-drawer');
-      overlay.remove();
-      drawer.remove();
-
-      document.querySelectorAll('.skf-highlight-pulse').forEach(el => el.classList.remove('skf-highlight-pulse'));
-
-      const cleanHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-
-      injectUI();
-      document.getElementById('skf-ai-drawer').classList.add('open');
-
-      const getUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE}`;
-      const getRes = await fetch(getUrl, {
-        headers: {
-          'Authorization': `Bearer ${pat}`,
-          'Accept': 'application/vnd.github.v3+json'
-        }
-      });
-
-      if (!getRes.ok) throw new Error(`GitHub get file failed: ${getRes.statusText}`);
-      const fileData = await getRes.json();
-      const sha = fileData.sha;
-
-      const utf8Bytes = new TextEncoder().encode(cleanHtml);
-      let binary = '';
-      for (let i = 0; i < utf8Bytes.length; i++) {
-        binary += String.fromCharCode(utf8Bytes[i]);
-      }
-      const base64Content = btoa(binary);
-
-      const putRes = await fetch(getUrl, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${pat}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message: 'Update website content via SKF AI Editor',
-          content: base64Content,
-          sha: sha
-        })
-      });
-
-      if (!putRes.ok) throw new Error(`GitHub commit failed: ${putRes.statusText}`);
-
-      addBubble(`🚀 <b>Pushed to GitHub successfully!</b><br>Vercel par naya build start ho gaya hai aur agle 20 seconds me aapka live domain update ho jayega.`, 'ai');
-      alert('Successfully pushed to GitHub! Vercel is deploying to your domain right now.');
-    } catch (err) {
-      console.error(err);
-      alert(`GitHub Push Failed: ${err.message}`);
-      addBubble(`⚠️ GitHub Push Error: ${err.message}`, 'ai');
-    } finally {
-      deployBtn.disabled = false;
-      deployBtn.textContent = '🚀 Save & Push to Live Domain';
-    }
-  }
-
-  function downloadHTML() {
+  // Generate clean HTML (without editor drawer or temporary overlays)
+  function getCleanHTML() {
     const overlay = document.getElementById('skf-admin-overlay');
     const drawer = document.getElementById('skf-ai-drawer');
-    overlay.remove();
-    drawer.remove();
+
+    if (overlay) overlay.remove();
+    if (drawer) drawer.remove();
+
     document.querySelectorAll('.skf-highlight-pulse').forEach(el => el.classList.remove('skf-highlight-pulse'));
 
     const cleanHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-    injectUI();
-    document.getElementById('skf-ai-drawer').classList.add('open');
 
+    // Restore editor drawer
+    injectUI();
+    const newDrawer = document.getElementById('skf-ai-drawer');
+    if (newDrawer) newDrawer.classList.add('open');
+
+    return cleanHtml;
+  }
+
+  // Auto-persist changes in browser storage for this domain
+  function autoPersistChanges() {
+    try {
+      const cleanHtml = getCleanHTML();
+      localStorage.setItem(STORAGE_KEY, cleanHtml);
+    } catch (e) {
+      console.warn('LocalStorage save warning:', e);
+    }
+  }
+
+  // Export 100% clean updated index.html with changes permanently written into code
+  function exportUpdatedCode() {
+    const cleanHtml = getCleanHTML();
     const blob = new Blob([cleanHtml], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'index.html';
+    document.body.appendChild(a);
     a.click();
-    addBubble('Updated <b>index.html</b> downloaded! ✓', 'ai');
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+
+    autoPersistChanges();
+    addBubble('💾 <b>Updated index.html download ho gaya!</b><br>Saare changes code me permanently likh diye gaye hain. Is file ko apne project folder me replace kar dein ya kisi ko bhi bhej dein!', 'ai');
+  }
+
+  // Copy clean HTML directly to clipboard
+  async function copyCleanHTML() {
+    const cleanHtml = getCleanHTML();
+    try {
+      await navigator.clipboard.writeText(cleanHtml);
+      addBubble('📋 <b>Clean HTML code clipboard me copy ho gaya!</b><br>Aap ise kisi bhi code editor me paste kar sakte hain.', 'ai');
+      alert('Clean HTML code copied to clipboard!');
+    } catch (err) {
+      exportUpdatedCode();
+    }
+  }
+
+  // Reset to original code
+  function resetOriginalContent() {
+    if (confirm('Kya aap site ko original code par reset karna chahte hain?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
   }
 
   function initTriggers() {
