@@ -110,13 +110,13 @@
         </div>
       </div>
 
-      <!-- Save & Export Strip (100% Standalone, Zero GitHub) -->
+      <!-- Save & Export Strip (Universal save.php + Export) -->
       <div class="skf-save-strip">
-        <button id="skf-export-btn" class="skf-deploy-btn" style="background:#195b3d;border-color:#2a7e55;font-weight:600;" title="Download updated index.html with all changes permanently written into code">
-          💾 Export Updated Code
+        <button id="skf-live-save-btn" class="skf-deploy-btn" style="background:#195b3d;border-color:#2a7e55;font-weight:600;" title="Permanently update index.html on your live domain server">
+          🚀 Save to Live Domain
         </button>
-        <button id="skf-copy-btn" class="skf-download-btn" title="Copy clean HTML code to clipboard">
-          📋 Copy HTML
+        <button id="skf-export-btn" class="skf-download-btn" title="Download updated index.html backup">
+          💾 Export HTML
         </button>
       </div>
     `;
@@ -144,6 +144,7 @@
       if (hash === savedHash) {
         isUnlocked = true;
         sessionStorage.setItem('skf_admin_unlocked', 'true');
+        sessionStorage.setItem('skf_admin_pin', enteredPin);
         overlay.classList.remove('active');
         drawer.classList.add('open');
         authMsg.textContent = '';
@@ -224,8 +225,8 @@
       addBubble(`Undid change on <b>${last.selector || 'element'}</b>.`, 'ai');
     });
 
+    document.getElementById('skf-live-save-btn').addEventListener('click', () => saveToLiveDomain());
     document.getElementById('skf-export-btn').addEventListener('click', () => exportUpdatedCode());
-    document.getElementById('skf-copy-btn').addEventListener('click', () => copyCleanHTML());
   }
 
   function addBubble(text, role) {
@@ -587,6 +588,55 @@
       localStorage.setItem(STORAGE_KEY, cleanHtml);
     } catch (e) {
       console.warn('LocalStorage save warning:', e);
+    }
+  }
+
+  // Save directly to live domain using universal save.php
+  async function saveToLiveDomain() {
+    const liveBtn = document.getElementById('skf-live-save-btn');
+    liveBtn.disabled = true;
+    liveBtn.textContent = 'Saving to Server...';
+
+    const cleanHtml = getCleanHTML();
+    const pin = sessionStorage.getItem('skf_admin_pin') || prompt('Please confirm your Admin PIN:') || '';
+
+    try {
+      const res = await fetch('save.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          pin: pin,
+          html: cleanHtml
+        })
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (res.ok && data && data.success) {
+        autoPersistChanges();
+        addBubble('🚀 <b>Live Domain updated successfully!</b><br>Server par <code>index.html</code> update ho chuki hai. Ab duniya me sabhi visitors ko naya content live dikhega!', 'ai');
+        alert('Live domain updated successfully! All visitors will now see the new content.');
+      } else {
+        const errMsg = data && data.error ? data.error : `HTTP ${res.status}`;
+        console.warn('save.php notice:', errMsg);
+
+        if (res.status === 404 || res.status === 405 || !data) {
+          addBubble(`ℹ️ <b>Notice:</b> save.php live hosting server par directly save karega. Local backup ke liye updated <b>index.html</b> download kar diya gaya hai.`, 'ai');
+          exportUpdatedCode();
+        } else {
+          alert(`Save Failed: ${errMsg}`);
+          addBubble(`⚠️ Save Error: ${errMsg}`, 'ai');
+        }
+      }
+    } catch (err) {
+      console.warn('Fetch save.php error:', err);
+      addBubble(`ℹ️ <b>Backup Export:</b> Live save failed (${err.message}). Updated <b>index.html</b> download kar diya gaya hai.`, 'ai');
+      exportUpdatedCode();
+    } finally {
+      liveBtn.disabled = false;
+      liveBtn.textContent = '🚀 Save to Live Domain';
     }
   }
 
