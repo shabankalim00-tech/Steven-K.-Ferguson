@@ -52,7 +52,7 @@
       <div class="skf-drawer-header">
         <div class="skf-drawer-brand">
           <span class="skf-drawer-badge">SKF AI</span>
-          <span class="skf-drawer-title">Site Editor</span>
+          <span class="skf-drawer-title">Site Editor <small style="font-size:11px;color:#b7d76a;font-weight:600;margin-left:4px;">(v3.0 Offline)</small></span>
         </div>
         <div class="skf-drawer-actions">
           <button id="skf-btn-settings" class="skf-icon-btn" title="API & GitHub Settings">⚙️</button>
@@ -98,8 +98,8 @@
         <!-- Chat History -->
         <div id="skf-chat-history" class="skf-chat-history">
           <div class="skf-bubble ai">
-            <b>SKF AI Editor Ready! 🌿</b><br>
-            Aap Hindi ya English me batayein kya change karna hai:<br>
+            <b>SKF AI Editor Ready! 🌿 (v3.0)</b><br>
+            Aap bina kisi API key ke direct Hindi ya English me batayein kya badalna hai:<br>
             • <i>"Forward ki jagah Backward likh do"</i><br>
             • <i>"Header button badal kar 'Contact Us' kar do"</i><br>
             • <i>"Starter price $599 kar do"</i>
@@ -250,64 +250,64 @@
     setTimeout(() => el.classList.remove('skf-highlight-pulse'), 2200);
   }
 
-  function smartFindAndReplace(findText, replaceText, targetContainer = null) {
-    const container = targetContainer || document.querySelector('.page.active') || document.body;
-    let replacedCount = 0;
-
-    const cleanFind = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').trim();
-    if (!cleanFind) return false;
-
-    const regex = new RegExp(cleanFind, 'gi');
-
-    const walker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      {
-        acceptNode(node) {
-          if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-          const tag = node.parentElement.tagName.toLowerCase();
-          if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
-          if (node.parentElement.closest('#skf-ai-drawer') || node.parentElement.closest('#skf-admin-overlay')) {
-            return NodeFilter.FILTER_REJECT;
-          }
-          if (node.textContent.trim().length === 0) return NodeFilter.FILTER_REJECT;
-          return NodeFilter.FILTER_ACCEPT;
+  // Collect all text nodes recursively across whole page (skipping scripts, styles, drawer, overlay)
+  function getAllTextNodes(root) {
+    const textNodes = [];
+    function recurse(el) {
+      if (!el) return;
+      if (el.nodeType === Node.TEXT_NODE) {
+        if (el.textContent.trim().length > 0) {
+          textNodes.push(el);
+        }
+        return;
+      }
+      if (el.nodeType === Node.ELEMENT_NODE) {
+        const tag = el.tagName.toLowerCase();
+        if (tag === 'script' || tag === 'style' || tag === 'noscript') return;
+        if (el.id === 'skf-ai-drawer' || el.id === 'skf-admin-overlay') return;
+        for (let i = 0; i < el.childNodes.length; i++) {
+          recurse(el.childNodes[i]);
         }
       }
-    );
+    }
+    recurse(root);
+    return textNodes;
+  }
 
-    const matches = [];
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
+  function smartFindAndReplace(findText, replaceText) {
+    const cleanFind = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').trim();
+    if (!cleanFind || !replaceText) return 0;
+
+    const regex = new RegExp(cleanFind, 'gi');
+    const nodes = getAllTextNodes(document.body);
+    let replacedCount = 0;
+
+    nodes.forEach(node => {
+      regex.lastIndex = 0;
       if (regex.test(node.textContent)) {
-        matches.push(node);
-      }
-    }
-
-    if (matches.length > 0) {
-      matches.forEach(node => {
+        regex.lastIndex = 0;
         const parent = node.parentElement;
-        undoStack.push({
-          selector: parent.tagName.toLowerCase(),
-          element: parent,
-          previousHTML: parent.innerHTML
-        });
+        if (parent) {
+          undoStack.push({
+            selector: parent.tagName.toLowerCase(),
+            element: parent,
+            previousHTML: parent.innerHTML
+          });
 
-        node.textContent = node.textContent.replace(regex, (matched) => {
-          if (matched[0] === matched[0].toUpperCase() && replaceText.length > 0) {
-            return replaceText.charAt(0).toUpperCase() + replaceText.slice(1);
-          }
-          return replaceText;
-        });
+          node.textContent = node.textContent.replace(regex, (matched) => {
+            if (matched[0] === matched[0].toUpperCase() && replaceText.length > 0) {
+              return replaceText.charAt(0).toUpperCase() + replaceText.slice(1);
+            }
+            return replaceText;
+          });
 
-        highlight(parent);
-        replacedCount++;
-      });
+          highlight(parent);
+          replacedCount++;
+        }
+      }
+    });
 
-      return replacedCount;
-    }
-
-    return 0;
+    return replacedCount;
   }
 
   async function processPrompt() {
@@ -332,7 +332,7 @@
           await executeGeminiPrompt(prompt, apiKey);
         } else {
           addBubble(
-            `Koshish ki lekin element clearly pehchaan nahi paaya.<br>Aap aise bol sakte hain:<br>• <i>"Forward ki jagah Backward likh do"</i><br>• <i>"Header button 'Book Now' kar do"</i><br>Ya Settings (⚙️) me free <b>Gemini API Key</b> daal dein.`,
+            `Koshish ki lekin exact text ya element match nahi hua.<br>Aap aam bolchal me aise bol sakte hain:<br>• <i>"Forward ki jagah Backward likh do"</i><br>• <i>"Header button badal kar 'Contact Us' kar do"</i><br>• <i>"Starter price $599 kar do"</i>`,
             'ai'
           );
         }
@@ -350,13 +350,15 @@
     const raw = prompt.trim();
     const p = raw.toLowerCase();
 
-    let clean = raw.replace(/^(?:home\s*page|services|about|pricing|contact|header|footer)\s*(?:m|me|par|pe)\s+/i, '');
+    // Clean page and polite prefixes
+    let clean = raw.replace(/^(?:home\s*page|services|about|pricing|contact|header|footer|hero|bhai|bro|please)\s*(?:m|me|par|pe|mein|main|pr|ko)?\s+/i, '');
+    clean = clean.replace(/^(?:home\s*page|services|about|pricing|contact|header|footer|hero|bhai|bro|please)\s*(?:m|me|par|pe|mein|main|pr|ko)?\s+/i, '').trim();
 
-    // Pattern 1: X ki jagah Y (e.g. "forward ki jagah backword likhdo")
-    const m1 = clean.match(/(.+?)\s+ki\s+jagah\s+(.+?)(?:\s+(?:likh|kar|karo|likho|rakh|daal|set|banao|bana)[a-z]*)?$/i);
+    // Pattern 1: X ki jagah (pe/par/pr)? Y (likh do/kar do...)
+    const m1 = clean.match(/(.+?)\s+(?:ki\s+jagah(?:\s+(?:pe|par|pr))?|k\s+jagah)\s+(.+?)(?:\s+(?:likh|kar|karo|likho|rakh|daal|set|banao|bana)[a-z]*(?:\s+do)?)*$/i);
     if (m1) {
       const findText = m1[1].replace(/['"]/g, '').trim();
-      const replaceText = m1[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho)[a-z]*$/i, '').trim();
+      const replaceText = m1[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho|rakh|daal|set|bana)[a-z]*(?:\s+do)?$/i, '').trim();
       const count = smartFindAndReplace(findText, replaceText);
       if (count > 0) {
         addBubble(`✓ <b>"${findText}"</b> ki jagah <b>"${replaceText}"</b> update kar diya! (${count} jagah)`, 'ai');
@@ -364,38 +366,26 @@
       }
     }
 
-    // Pattern 2: replace X with Y
-    const m2 = clean.match(/replace\s+(.+?)\s+with\s+(.+)/i);
+    // Pattern 2: X ko/badal kar/hata kar Y (kar do/likh do)
+    const m2 = clean.match(/(.+?)\s+(?:ko|badal\s+kar|badal\s+k|hata\s+kar|hata\s+k)\s+(.+?)(?:\s+(?:likh|kar|karo|likho|rakh|daal|set|banao|bana)[a-z]*(?:\s+do)?)*$/i);
     if (m2) {
       const findText = m2[1].replace(/['"]/g, '').trim();
-      const replaceText = m2[2].replace(/['"]/g, '').trim();
+      const replaceText = m2[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho|rakh|daal|set|bana)[a-z]*(?:\s+do)?$/i, '').trim();
       const count = smartFindAndReplace(findText, replaceText);
       if (count > 0) {
-        addBubble(`✓ Replaced <b>"${findText}"</b> with <b>"${replaceText}"</b>!`, 'ai');
+        addBubble(`✓ <b>"${findText}"</b> ko <b>"${replaceText}"</b> kar diya! (${count} jagah)`, 'ai');
         return true;
       }
     }
 
-    // Pattern 3: change X to Y
-    const m3 = clean.match(/change\s+(.+?)\s+to\s+(.+)/i);
+    // Pattern 3: replace / change / swap X with / to / into Y
+    const m3 = clean.match(/(?:replace|change|swap)\s+(.+?)\s+(?:with|to|into)\s+(.+)/i);
     if (m3) {
       const findText = m3[1].replace(/['"]/g, '').trim();
       const replaceText = m3[2].replace(/['"]/g, '').trim();
       const count = smartFindAndReplace(findText, replaceText);
       if (count > 0) {
-        addBubble(`✓ Changed <b>"${findText}"</b> to <b>"${replaceText}"</b>!`, 'ai');
-        return true;
-      }
-    }
-
-    // Pattern 4: X ko Y kar do / likh do
-    const m4 = clean.match(/(.+?)\s+ko\s+(.+?)(?:\s+(?:likh|kar|karo|likho)[a-z]*)?$/i);
-    if (m4) {
-      const findText = m4[1].replace(/['"]/g, '').trim();
-      const replaceText = m4[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho)[a-z]*$/i, '').trim();
-      const count = smartFindAndReplace(findText, replaceText);
-      if (count > 0) {
-        addBubble(`✓ <b>"${findText}"</b> ko <b>"${replaceText}"</b> kar diya!`, 'ai');
+        addBubble(`✓ Replaced <b>"${findText}"</b> with <b>"${replaceText}"</b>! (${count} jagah)`, 'ai');
         return true;
       }
     }
@@ -460,6 +450,34 @@
     if (ops.length > 0) {
       applyOperations(ops);
       return true;
+    }
+
+    // Pattern 8: Auto-Scanner Fallback (scan words against whole page)
+    const allNodes = getAllTextNodes(document.body);
+    const pageText = allNodes.map(n => n.textContent).join(' ').toLowerCase();
+
+    const candidateWords = clean.split(/\s+/)
+      .map(w => w.replace(/[^a-zA-Z0-9]/g, ''))
+      .filter(w => w.length >= 3 && !['badal', 'karo', 'karna', 'likho', 'likhna', 'jagah', 'chahiye', 'kardo', 'likhdo', 'hata', 'hatado', 'kisi', 'kuch', 'hoga'].includes(w.toLowerCase()));
+
+    const foundOnPage = candidateWords.filter(w => {
+      const reg = new RegExp('\\b' + w + '\\b', 'i');
+      return reg.test(pageText);
+    });
+
+    const notOnPage = candidateWords.filter(w => {
+      const reg = new RegExp('\\b' + w + '\\b', 'i');
+      return !reg.test(pageText);
+    });
+
+    if (foundOnPage.length >= 1 && notOnPage.length >= 1) {
+      const findWord = foundOnPage[0];
+      const replaceWord = notOnPage[0];
+      const count = smartFindAndReplace(findWord, replaceWord);
+      if (count > 0) {
+        addBubble(`✓ <i>(Auto-detected)</i> <b>"${findWord}"</b> ki jagah <b>"${replaceWord}"</b> update kar diya!`, 'ai');
+        return true;
+      }
     }
 
     return false;
