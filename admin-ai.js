@@ -6,15 +6,13 @@
 (function() {
   'use strict';
 
-  // Default SHA-256 hash for PIN "skf2026"
-  const DEFAULT_PIN_HASH = 'e1a9cef2b568b9ac6cb0ce0995ec6891e0894703981158bc8edaece8538aa21f';
+  const DEFAULT_PIN_HASH = 'e1a9cef2b568b9ac6cb0ce0995ec6891e0894703981158bc8edaece8538aa21f'; // "skf2026"
   const GITHUB_REPO = 'shabankalim00-tech/Steven-K.-Ferguson';
   const GITHUB_FILE = 'index.html';
 
   let undoStack = [];
   let isUnlocked = sessionStorage.getItem('skf_admin_unlocked') === 'true';
 
-  // Helper: SHA-256
   async function sha256(str) {
     const buffer = new TextEncoder().encode(str);
     const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
@@ -28,7 +26,7 @@
   link.href = 'admin-ai.css';
   document.head.appendChild(link);
 
-  // Inject UI Elements (Overlay Modal + AI Drawer)
+  // Inject UI Elements
   function injectUI() {
     if (document.getElementById('skf-admin-overlay')) return;
 
@@ -66,8 +64,8 @@
         <!-- Settings Pane -->
         <div id="skf-settings-pane" class="skf-settings-pane">
           <div>
-            <label class="skf-field-label">Gemini API Key (Google AI Studio)</label>
-            <input type="password" id="skf-gemini-key" class="skf-input-sm" placeholder="AIzaSy..." />
+            <label class="skf-field-label">Gemini API Key (Optional)</label>
+            <input type="password" id="skf-gemini-key" class="skf-input-sm" placeholder="AIzaSy... (Optional for deep AI rewrite)" />
             <small style="font-size:11px;color:#a3baa9;display:block;margin-top:3px;">
               Get free key: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#b7d76a;text-decoration:underline;">aistudio.google.com</a>
             </small>
@@ -93,7 +91,7 @@
             <button class="skf-chip" data-prompt="Header ka button text 'Schedule a Free Call' kar do">✍️ Header Button</button>
             <button class="skf-chip" data-prompt="Starter plan ki pricing $599 kar do">🏷️ Update Pricing</button>
             <button class="skf-chip" data-prompt="Contact number badal kar +1 (515) 555-0199 kar do">📞 Change Phone</button>
-            <button class="skf-chip" data-prompt="Hero section ka headline thoda catchy aur strong bana do">✨ Catchy Headline</button>
+            <button class="skf-chip" data-prompt="Forward ki jagah Backward likh do">🔄 Word Replace</button>
           </div>
         </div>
 
@@ -101,14 +99,17 @@
         <div id="skf-chat-history" class="skf-chat-history">
           <div class="skf-bubble ai">
             <b>SKF AI Editor Ready! 🌿</b><br>
-            Aap mujhe Hindi ya English me batayein ki website me kya badalna hai (Header, Content, Pricing, Images, ya Colors).
+            Aap Hindi ya English me batayein kya change karna hai:<br>
+            • <i>"Forward ki jagah Backward likh do"</i><br>
+            • <i>"Header button badal kar 'Contact Us' kar do"</i><br>
+            • <i>"Starter price $599 kar do"</i>
           </div>
         </div>
       </div>
 
       <!-- Prompt Input -->
       <div class="skf-prompt-wrap">
-        <textarea id="skf-prompt-input" class="skf-textarea" placeholder="Bataiye kya change karna hai? (e.g. Header button badlo, headline edit karo...)"></textarea>
+        <textarea id="skf-prompt-input" class="skf-textarea" placeholder="Bataiye kya change karna hai? (e.g. Forward ki jagah Backward likh do...)"></textarea>
         <div class="skf-action-bar">
           <button id="skf-undo-btn" class="skf-undo-btn" title="Undo Last Change">↩ Undo</button>
           <button id="skf-send-btn" class="skf-send-btn">Apply Change ✦</button>
@@ -130,7 +131,6 @@
     initEvents();
   }
 
-  // Event Handlers
   function initEvents() {
     const overlay = document.getElementById('skf-admin-overlay');
     const drawer = document.getElementById('skf-ai-drawer');
@@ -138,7 +138,6 @@
     const authSubmit = document.getElementById('skf-auth-submit');
     const authMsg = document.getElementById('skf-auth-msg');
 
-    // Submit PIN
     async function handleAuth() {
       const enteredPin = pinField.value.trim();
       if (!enteredPin) {
@@ -167,12 +166,10 @@
       if (e.key === 'Enter') handleAuth();
     });
 
-    // Close Button
     document.getElementById('skf-btn-close').addEventListener('click', () => {
       drawer.classList.remove('open');
     });
 
-    // Toggle Settings
     const settingsBtn = document.getElementById('skf-btn-settings');
     const settingsPane = document.getElementById('skf-settings-pane');
     settingsBtn.addEventListener('click', () => {
@@ -183,7 +180,6 @@
       }
     });
 
-    // Save Settings
     document.getElementById('skf-save-settings').addEventListener('click', async () => {
       const geminiKey = document.getElementById('skf-gemini-key').value.trim();
       const githubPat = document.getElementById('skf-github-pat').value.trim();
@@ -203,10 +199,9 @@
       }
 
       settingsPane.classList.remove('show');
-      addBubble('Settings saved securely in your browser! ✓', 'ai');
+      addBubble('Settings saved securely! ✓', 'ai');
     });
 
-    // Chips click
     document.querySelectorAll('.skf-chip').forEach(chip => {
       chip.addEventListener('click', () => {
         document.getElementById('skf-prompt-input').value = chip.dataset.prompt;
@@ -214,7 +209,6 @@
       });
     });
 
-    // Send Prompt
     const sendBtn = document.getElementById('skf-send-btn');
     const promptInput = document.getElementById('skf-prompt-input');
 
@@ -226,7 +220,6 @@
       }
     });
 
-    // Undo
     document.getElementById('skf-undo-btn').addEventListener('click', () => {
       if (undoStack.length === 0) {
         alert('No actions to undo.');
@@ -235,17 +228,13 @@
       const last = undoStack.pop();
       last.element.innerHTML = last.previousHTML;
       highlight(last.element);
-      addBubble(`Undid change on <b>${last.selector}</b>.`, 'ai');
+      addBubble(`Undid change on <b>${last.selector || 'element'}</b>.`, 'ai');
     });
 
-    // Save to GitHub
     document.getElementById('skf-deploy-btn').addEventListener('click', () => saveToGitHub());
-
-    // Download HTML
     document.getElementById('skf-download-btn').addEventListener('click', () => downloadHTML());
   }
 
-  // Add chat bubble
   function addBubble(text, role) {
     const history = document.getElementById('skf-chat-history');
     const bubble = document.createElement('div');
@@ -255,14 +244,72 @@
     history.scrollTop = history.scrollHeight;
   }
 
-  // Highlight element
   function highlight(el) {
     el.classList.add('skf-highlight-pulse');
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => el.classList.remove('skf-highlight-pulse'), 2000);
+    setTimeout(() => el.classList.remove('skf-highlight-pulse'), 2200);
   }
 
-  // AI Prompt Processor
+  function smartFindAndReplace(findText, replaceText, targetContainer = null) {
+    const container = targetContainer || document.querySelector('.page.active') || document.body;
+    let replacedCount = 0;
+
+    const cleanFind = findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').trim();
+    if (!cleanFind) return false;
+
+    const regex = new RegExp(cleanFind, 'gi');
+
+    const walker = document.createTreeWalker(
+      container,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+          const tag = node.parentElement.tagName.toLowerCase();
+          if (tag === 'script' || tag === 'style') return NodeFilter.FILTER_REJECT;
+          if (node.parentElement.closest('#skf-ai-drawer') || node.parentElement.closest('#skf-admin-overlay')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (node.textContent.trim().length === 0) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+
+    const matches = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (regex.test(node.textContent)) {
+        matches.push(node);
+      }
+    }
+
+    if (matches.length > 0) {
+      matches.forEach(node => {
+        const parent = node.parentElement;
+        undoStack.push({
+          selector: parent.tagName.toLowerCase(),
+          element: parent,
+          previousHTML: parent.innerHTML
+        });
+
+        node.textContent = node.textContent.replace(regex, (matched) => {
+          if (matched[0] === matched[0].toUpperCase() && replaceText.length > 0) {
+            return replaceText.charAt(0).toUpperCase() + replaceText.slice(1);
+          }
+          return replaceText;
+        });
+
+        highlight(parent);
+        replacedCount++;
+      });
+
+      return replacedCount;
+    }
+
+    return 0;
+  }
+
   async function processPrompt() {
     const input = document.getElementById('skf-prompt-input');
     const prompt = input.value.trim();
@@ -273,17 +320,22 @@
 
     const sendBtn = document.getElementById('skf-send-btn');
     sendBtn.disabled = true;
-    sendBtn.textContent = 'Thinking...';
+    sendBtn.textContent = 'Processing...';
 
     const apiKey = localStorage.getItem('skf_gemini_api_key');
 
     try {
-      if (apiKey) {
-        // Full Gemini API processing
-        await executeGeminiPrompt(prompt, apiKey);
-      } else {
-        // Fallback intelligent smart parser
-        executeRuleBasedPrompt(prompt);
+      const handledLocally = executeRuleBasedPrompt(prompt);
+
+      if (!handledLocally) {
+        if (apiKey) {
+          await executeGeminiPrompt(prompt, apiKey);
+        } else {
+          addBubble(
+            `Koshish ki lekin element clearly pehchaan nahi paaya.<br>Aap aise bol sakte hain:<br>• <i>"Forward ki jagah Backward likh do"</i><br>• <i>"Header button 'Book Now' kar do"</i><br>Ya Settings (⚙️) me free <b>Gemini API Key</b> daal dein.`,
+            'ai'
+          );
+        }
       }
     } catch (err) {
       console.error(err);
@@ -294,9 +346,126 @@
     }
   }
 
-  // Gemini API integration
+  function executeRuleBasedPrompt(prompt) {
+    const raw = prompt.trim();
+    const p = raw.toLowerCase();
+
+    let clean = raw.replace(/^(?:home\s*page|services|about|pricing|contact|header|footer)\s*(?:m|me|par|pe)\s+/i, '');
+
+    // Pattern 1: X ki jagah Y (e.g. "forward ki jagah backword likhdo")
+    const m1 = clean.match(/(.+?)\s+ki\s+jagah\s+(.+?)(?:\s+(?:likh|kar|karo|likho|rakh|daal|set|banao|bana)[a-z]*)?$/i);
+    if (m1) {
+      const findText = m1[1].replace(/['"]/g, '').trim();
+      const replaceText = m1[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho)[a-z]*$/i, '').trim();
+      const count = smartFindAndReplace(findText, replaceText);
+      if (count > 0) {
+        addBubble(`✓ <b>"${findText}"</b> ki jagah <b>"${replaceText}"</b> update kar diya! (${count} jagah)`, 'ai');
+        return true;
+      }
+    }
+
+    // Pattern 2: replace X with Y
+    const m2 = clean.match(/replace\s+(.+?)\s+with\s+(.+)/i);
+    if (m2) {
+      const findText = m2[1].replace(/['"]/g, '').trim();
+      const replaceText = m2[2].replace(/['"]/g, '').trim();
+      const count = smartFindAndReplace(findText, replaceText);
+      if (count > 0) {
+        addBubble(`✓ Replaced <b>"${findText}"</b> with <b>"${replaceText}"</b>!`, 'ai');
+        return true;
+      }
+    }
+
+    // Pattern 3: change X to Y
+    const m3 = clean.match(/change\s+(.+?)\s+to\s+(.+)/i);
+    if (m3) {
+      const findText = m3[1].replace(/['"]/g, '').trim();
+      const replaceText = m3[2].replace(/['"]/g, '').trim();
+      const count = smartFindAndReplace(findText, replaceText);
+      if (count > 0) {
+        addBubble(`✓ Changed <b>"${findText}"</b> to <b>"${replaceText}"</b>!`, 'ai');
+        return true;
+      }
+    }
+
+    // Pattern 4: X ko Y kar do / likh do
+    const m4 = clean.match(/(.+?)\s+ko\s+(.+?)(?:\s+(?:likh|kar|karo|likho)[a-z]*)?$/i);
+    if (m4) {
+      const findText = m4[1].replace(/['"]/g, '').trim();
+      const replaceText = m4[2].replace(/['"]/g, '').replace(/\s+(?:likh|kar|karo|likho)[a-z]*$/i, '').trim();
+      const count = smartFindAndReplace(findText, replaceText);
+      if (count > 0) {
+        addBubble(`✓ <b>"${findText}"</b> ko <b>"${replaceText}"</b> kar diya!`, 'ai');
+        return true;
+      }
+    }
+
+    let ops = [];
+
+    // Header Button
+    if (p.includes('header button') || p.includes('consult button')) {
+      const match = raw.match(/['"]([^'"]+)['"]/);
+      const text = match ? match[1] : (p.includes('book') ? 'Book a Call →' : 'Contact Us →');
+      ops.push({
+        selector: '.cta-btn.header-only',
+        action: 'replaceText',
+        value: text,
+        explanation: `Header button text <b>"${text}"</b> update ho gaya.`
+      });
+    }
+    // Pricing
+    else if (p.includes('starter') && (p.includes('price') || p.includes('$') || p.includes('pricing'))) {
+      const num = raw.match(/\$?\d+/);
+      const val = num ? (num[0].startsWith('$') ? num[0] : '$' + num[0]) : '$599';
+      ops.push({
+        selector: '.price-card:nth-child(1) .price-amt',
+        action: 'replaceHTML',
+        value: `${val} <span>(one-time)</span>`,
+        explanation: `Starter plan ka price <b>${val}</b> update kar diya.`
+      });
+    }
+    else if (p.includes('growth') && (p.includes('price') || p.includes('$') || p.includes('pricing'))) {
+      const num = raw.match(/\$?\d+/);
+      const val = num ? (num[0].startsWith('$') ? num[0] : '$' + num[0]) : '$1,499';
+      ops.push({
+        selector: '.price-card.featured .price-amt',
+        action: 'replaceHTML',
+        value: `${val} <span>(one-time)</span>`,
+        explanation: `Growth plan ka price <b>${val}</b> update kar diya.`
+      });
+    }
+    // Phone
+    else if (p.includes('phone') || p.includes('contact number') || p.includes('call')) {
+      const match = raw.match(/(\+?\d[\d\s\-\(\)]{8,})/);
+      const num = match ? match[1] : '+1 (515) 555-0199';
+      ops.push({
+        selector: '.contact-detail span',
+        action: 'replaceText',
+        value: num,
+        explanation: `Contact phone number <b>${num}</b> update kar diya.`
+      });
+    }
+    // Hero Headline
+    else if (p.includes('hero') && (p.includes('headline') || p.includes('title'))) {
+      const match = raw.match(/['"]([^'"]+)['"]/);
+      const text = match ? match[1] : 'Forward Thinking Solutions for a Stronger Tomorrow';
+      ops.push({
+        selector: '#page-home .hero h1',
+        action: 'replaceText',
+        value: text,
+        explanation: `Home Hero headline <b>"${text}"</b> set kar di.`
+      });
+    }
+
+    if (ops.length > 0) {
+      applyOperations(ops);
+      return true;
+    }
+
+    return false;
+  }
+
   async function executeGeminiPrompt(userPrompt, apiKey) {
-    // Current page snapshot
     const activePage = document.querySelector('.page.active') || document.body;
     const pageHtmlSample = activePage.innerHTML.substring(0, 15000);
 
@@ -343,76 +512,6 @@
     applyOperations(ops);
   }
 
-  // Fallback Smart Rule Parser (Works offline without API Key)
-  function executeRuleBasedPrompt(prompt) {
-    const p = prompt.toLowerCase();
-    let ops = [];
-
-    // Header Button
-    if (p.includes('header button') || p.includes('consult button')) {
-      const match = prompt.match(/['"]([^'"]+)['"]/);
-      const text = match ? match[1] : 'Consult With Us →';
-      ops.push({
-        selector: '.cta-btn.header-only',
-        action: 'replaceText',
-        value: text,
-        explanation: `Header button text change karke <b>"${text}"</b> kar diya.`
-      });
-    }
-    // Pricing
-    else if (p.includes('starter') && (p.includes('price') || p.includes('$'))) {
-      const num = prompt.match(/\$?\d+/);
-      const val = num ? (num[0].startsWith('$') ? num[0] : '$' + num[0]) : '$499';
-      ops.push({
-        selector: '.price-card:nth-child(1) .price-amt',
-        action: 'replaceHTML',
-        value: `${val} <span>(one-time)</span>`,
-        explanation: `Starter plan ka price <b>${val}</b> update kar diya.`
-      });
-    }
-    else if (p.includes('growth') && (p.includes('price') || p.includes('$'))) {
-      const num = prompt.match(/\$?\d+/);
-      const val = num ? (num[0].startsWith('$') ? num[0] : '$' + num[0]) : '$1,499';
-      ops.push({
-        selector: '.price-card.featured .price-amt',
-        action: 'replaceHTML',
-        value: `${val} <span>(one-time)</span>`,
-        explanation: `Growth plan ka price <b>${val}</b> update kar diya.`
-      });
-    }
-    // Phone
-    else if (p.includes('phone') || p.includes('contact number') || p.includes('call')) {
-      const match = prompt.match(/(\+?\d[\d\s\-\(\)]{8,})/);
-      const num = match ? match[1] : '+1 (712) 642-7797';
-      ops.push({
-        selector: '.contact-detail span',
-        action: 'replaceText',
-        value: num,
-        explanation: `Contact phone number <b>${num}</b> update kar diya.`
-      });
-    }
-    // Hero Headline
-    else if (p.includes('hero') || p.includes('headline') || p.includes('title')) {
-      const match = prompt.match(/['"]([^'"]+)['"]/);
-      const text = match ? match[1] : 'Leading Agricultural Strategies for Sustainable Growth';
-      ops.push({
-        selector: '#page-home .hero h1',
-        action: 'replaceText',
-        value: text,
-        explanation: `Home Hero headline change karke <b>"${text}"</b> set kar di.`
-      });
-    } else {
-      addBubble(
-        `Gemini API Key add karne par open-ended complex changes automatically handle ho jayenge! <br>Settings (⚙️) icon par click karke apni free Gemini API key daalein.`,
-        'ai'
-      );
-      return;
-    }
-
-    applyOperations(ops);
-  }
-
-  // Apply DOM Operations
   function applyOperations(ops) {
     if (!Array.isArray(ops) || ops.length === 0) {
       addBubble('Koi matching element nahi mila. Thoda aur specific batayein.', 'ai');
@@ -422,7 +521,6 @@
     ops.forEach(op => {
       const el = document.querySelector(op.selector);
       if (el) {
-        // Save to undo stack
         undoStack.push({
           selector: op.selector,
           element: el,
@@ -445,7 +543,6 @@
     });
   }
 
-  // Save to GitHub
   async function saveToGitHub() {
     const pat = localStorage.getItem('skf_github_pat');
     if (!pat) {
@@ -459,22 +556,18 @@
     deployBtn.textContent = 'Saving to GitHub...';
 
     try {
-      // Clean clone of HTML (removing temporary AI drawer & overlay)
       const overlay = document.getElementById('skf-admin-overlay');
       const drawer = document.getElementById('skf-ai-drawer');
       overlay.remove();
       drawer.remove();
 
-      // Clean highlight classes
       document.querySelectorAll('.skf-highlight-pulse').forEach(el => el.classList.remove('skf-highlight-pulse'));
 
       const cleanHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
-      // Re-inject UI
       injectUI();
       document.getElementById('skf-ai-drawer').classList.add('open');
 
-      // 1. Get current file SHA
       const getUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE}`;
       const getRes = await fetch(getUrl, {
         headers: {
@@ -487,7 +580,6 @@
       const fileData = await getRes.json();
       const sha = fileData.sha;
 
-      // 2. Put updated file
       const utf8Bytes = new TextEncoder().encode(cleanHtml);
       let binary = '';
       for (let i = 0; i < utf8Bytes.length; i++) {
@@ -523,7 +615,6 @@
     }
   }
 
-  // Download HTML
   function downloadHTML() {
     const overlay = document.getElementById('skf-admin-overlay');
     const drawer = document.getElementById('skf-ai-drawer');
@@ -543,10 +634,6 @@
     addBubble('Updated <b>index.html</b> downloaded! ✓', 'ai');
   }
 
-  // Trigger Listener:
-  // 1. Keyboard: Ctrl + Shift + A (or Cmd + Shift + A)
-  // 2. URL parameter: ?admin=true or ?editor=true
-  // 3. Secret Triple-Click on footer copyright
   function initTriggers() {
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
@@ -560,7 +647,6 @@
       openAdmin();
     }
 
-    // Secret Triple click on footer
     const footerBottom = document.querySelector('.foot-bottom');
     if (footerBottom) {
       let clickCount = 0;
@@ -590,7 +676,6 @@
     }
   }
 
-  // Initialize
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initTriggers);
   } else {
